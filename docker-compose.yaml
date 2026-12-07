@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vcs
+      POSTGRES_USER: vcs
+      POSTGRES_PASSWORD: local_lab_password
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vcs -d vcs"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://vcs:local_lab_password@db:5432/vcs
+      VCS_DATA: /data
+    volumes:
+      - vcs_data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pg_data:
+  vcs_data:
