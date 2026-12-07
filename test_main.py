@@ -61,3 +61,30 @@ def test_api():
         assert c.get('/commits', params=q).status_code == 200
         assert c.get('/tree', params=q).status_code == 200
         assert c.get('/repos/999999999').status_code == 404
+
+
+def test_three_way_and_dedup():
+    from pathlib import Path
+    with TestClient(app) as c:
+        rid = c.post('/repos', json={'name': uuid4().hex}).json()['id']
+        q = {'repo_id': rid}
+        def post(path, body, status=200):
+            result = c.post(path, params=q, json=body)
+            assert result.status_code == status, result.text
+            return result.json()
+        post('/add', {'files': {'a.txt': 'a\nb\nc\n', 'copy.txt': 'a\nb\nc\n'}})
+        objects = Path(os.environ['VCS_DATA']) / str(rid) / '.vcs' / 'objects'
+        assert len(list(objects.iterdir())) == 1
+        post('/commits', {'message': 'base'}, 201)
+        post('/branches', {'name': 'feature'}, 201)
+        post('/add', {'files': {'a.txt': 'A\nb\nc\n'}})
+        post('/commits', {'message': 'main'}, 201)
+        post('/checkout', {'ref': 'feature'})
+        post('/add', {'files': {'a.txt': 'a\nb\nC\n'}})
+        post('/commits', {'message': 'feature'}, 201)
+        post('/checkout', {'ref': 'main'})
+        merged = post('/merge', {'name': 'feature'})
+        assert merged['kind'] == 'three-way'
+        head = c.get('/commits', params=q).json()[0]
+        assert len(head['parents']) == 2
+        assert (objects / head['tree']['a.txt']).read_text() == 'A\nb\nC\n'
