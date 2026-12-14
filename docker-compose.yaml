@@ -19,6 +19,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://vcs:local_lab_password@db:5432/vcs
       VCS_DATA: /data
+      PROMETHEUS_URL: http://prometheus:9090
     volumes:
       - vcs_data:/data
     depends_on:

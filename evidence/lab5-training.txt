@@ -1,0 +1,4 @@
+T1: train=267 test=67 R2=0.7739 MAE=0.067 ms RMSE=0.094 ms
+T2: train=266 test=67 R2=0.8470 MAE=0.095 ms RMSE=0.377 ms
+T3: train=266 test=67 R2=0.4983 MAE=0.365 ms RMSE=2.063 ms
+MODEL READY

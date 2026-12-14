@@ -1,60 +1,35 @@
-# mini-vcs — ЛР №4, вариант 5
+# mini-vcs — ЛР №5 (вариант 5)
 
-Учебный REST-прототип: Т1 фиксация версий, Т2 сравнение, Т3 ветвление и слияние.
-Python 3.12, FastAPI, Pydantic, SQLAlchemy; PostgreSQL в Docker, SQLite для локального запуска без Docker. Метаданные в БД, неизменяемые объекты SHA-1 в `data/<id>/.vcs/objects`. Рабочая директория виртуальная (JSON-пути и текст через API). CLI не реализован; в ЛР №4 добавлены метрики Prometheus. Прототип рассчитан на последовательные запросы в доверенной локальной среде; нет аутентификации, полноценного Git-формата, разрешения конфликта вручную или распределённого push/pull. После конфликта предусмотрен abort.
+Продолжение ЛР №4. Т1 — фиксация версий; Т2 — сравнение; Т3 — ветвление и слияние. 1000 экспериментальных записей, три линейные регрессии и веб-страница цифрового двойника. Набор измерен на контролируемых искусственных текстах реальными функциями ObjectStore.put, MyersDiff.compute и ThreeWayMerger.merge3 (медиана 3 повторов). Это время ядер, не полный HTTP и не SLA. Т1: запись новых объектов, Т3: чистое слияние текстов без конфликтов. 799/201 после разделения каждого ядра 80/20. Живая HTTP-телеметрия Prometheus выводится отдельно. Рекомендация в интерфейсе детерминированная, а не чат-LLM. AI-ассистент применялся при разработке (ChatGPT).
 
-## Запуск API (Windows PowerShell)
+## Windows PowerShell
 
-1. Установите Docker Desktop, Python 3.12 и Git; запустите Docker Desktop.
-2. Откройте PowerShell в каталоге с Dockerfile.
-3. Выполните `docker compose up -d --build --wait`, затем `docker compose ps`.
-4. Откройте http://localhost:8000/docs и http://localhost:8000/health.
-5. Выполните `python demo.py` (только стандартная библиотека, сервер должен работать).
-6. Сохраните скриншоты Swagger, вывода demo (особенно diff, merge, abort), `docker compose ps` и Docker Desktop.
-7. Остановка: `docker compose down` (тома сохраняются). Не используйте `-v`, если нужны данные.
-
-## Без Docker (локальный режим SQLite)
+Распаковать файлы в существующую папку mini-vcs, сохранив .git и Docker-тома. Запустить Docker Desktop.
 
 ```powershell
-python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn Rest:app --host 127.0.0.1 --port 8000
-```
-В другом окне: `python demo.py`. Автотесты без Docker: `.\.venv\Scripts\python.exe -m pytest test_main.py -v`. Это не заменяет подтверждение PostgreSQL/Docker.
-
-## GitHub Actions
-
-Продолжайте работу в существующем репозитории ЛР №3. Архив обновления не содержит `.git`, поэтому история и origin сохраняются. Если исходной папки нет, клонируйте свой репозиторий и скопируйте файлы архива поверх него. Команды публикации приведены ниже, в разделе ЛР №4.
-
-## API
-
-Все бизнес-операции, кроме `/repos`, `/repos/{repo_id}` и `/health`, используют параметр `repo_id` в query. POST `/add`: `{"files":{"demo.txt":"text\n"}}`; POST `/commits`: `{"message":"Initial"}`; POST `/branches`: `{"name":"feature","ref":"HEAD"}`; POST `/checkout`: `{"ref":"feature"}`; POST `/merge`: `{"name":"feature"}`. GET `/diff`: `a=HEAD&b=WORK` или две ветки/SHA. POST `/merge/abort` без тела. GET `/tree` — граф коммитов и веток. Swagger содержит полный список 16 операций. Все ошибки имеют HTTP-статус и JSON detail.
-
-## ЛР №4 — тестирование и мониторинг
-Выполнять в PowerShell из папки проекта. Использовать существующий Git-репозиторий, не удалять `.git` и тома. При обновлении распаковать архив поверх файлов ЛР №3.
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest test_main.py -v --cov=Rest --cov=storage --cov=diff_engine --cov=merge_engine --cov=metrics --cov-report=term-missing --cov-report=html --cov-fail-under=80
+.\.venv\Scripts\python.exe train_model.py
+.\.venv\Scripts\python.exe -m pytest test_main.py test_twin.py -v
 .\.venv\Scripts\python.exe -m pytest test_integration.py -v
-```
-
-Интеграционные тесты требуют запущенный Docker Desktop; они создают отдельный PostgreSQL 16, не трогают БД приложения. Затем:
-
-```powershell
 docker compose up -d --build --wait
 docker compose ps
-curl.exe http://localhost:8000/health
-curl.exe http://localhost:8000/metrics
-```
-
-Prometheus: http://localhost:9090/targets — fastapi UP. Grafana: http://localhost:3000 (admin/admin, локальная учебная среда; при запросе сменить пароль), Dashboards → Laboratory 4 → FastAPI Monitoring. Запустите генератор нагрузки после первого scrape (15 секунд):
-
-```powershell
 docker compose exec -T api python -u load_demo.py
+docker compose exec -T api python verify_lab5.py
 ```
 
-Дашборд Last 15 minutes, обновление 5s; после запуска подождать 15–30 секунд, чтобы произошли очередные scrape. Ошибки 404 намеренные, конфликт merge с HTTP 200 учитывается отдельно в vcs_merge_total. Метрики /health и /metrics исключены из HTTP-счётчиков. В Prometheus запросы: `http_requests_total`, `vcs_merge_total`, `up{job="fastapi"}`. Графики latency/RPS требуют минимум двух scrape. Не удалять тома: `docker compose down` (без `-v`).
+Модель и датасет включены. train_model.py повторно обучает их на том же CSV. Для собственного нового замера можно дополнительно запустить `collect_data.py`, затем `train_model.py`; значения метрик изменятся. Не делайте это, если хотите воспроизвести таблицу отчёта. Сбор измерений использует временный каталог для ObjectStore.
 
-Публикация: `git status`, `git add .`, `git commit -m "Lab 4: tests and monitoring"`, `git push`. Проверьте Actions. Скриншоты: 10 тестов/coverage, 3 PostgreSQL теста, compose ps, Targets UP, Grafana 4 панели, LOAD PASSED и Actions. Локальная проверка подготовки: 10 тестов пройдены, покрытие 96%; Docker/Testcontainers/Grafana и обновлённый CI требуют фактического запуска.
+Открыть http://localhost:8000/twin, выбрать Т1, Т2, Т3; http://localhost:8000/docs содержит POST /predict. Ввести `{"core":"T2","files":6,"lines_per_file":120,"edits_per_file":12}`. После нагрузки и очередного сбора метрик обновить телеметрию на странице. Не использовать `docker compose down -v` — это удаляет данные предыдущих работ.
+
+Публикация: `git status`, `git add .`, `git commit -m "Lab 5: digital twin and regression"`, `git push`. Проверить Actions.
+
+## Скриншоты
+1. train_model.py — 3 строки R2/MAE/RMSE, MODEL READY.
+2. pytest — 16 passed и интеграционные 3 passed.
+3. docker compose ps — 4 сервиса.
+4. verify_lab5.py — три HTTP 200, 422, LAB5 PREDICTION PASSED.
+5. /twin — прогноз и график для Т1, Т2, Т3 (три скриншота); телеметрия, если получена.
+6. GitHub Actions — Success.
+
+## Ограничения
+Прогноз применим только к диапазонам обучающего эксперимента и измеряемым операциям; не гарантирует время на PostgreSQL, в иной среде или при конфликте. Т1 не моделирует транзакцию коммита целиком. Эмпирический диапазон основан на 90-м процентиле абсолютных остатков обучения и не является формальным доверительным интервалом.

@@ -1,0 +1,83 @@
+{
+  "features": [
+    "files",
+    "lines_per_file",
+    "edits_per_file",
+    "total_lines",
+    "edit_work"
+  ],
+  "source": "Controlled measured kernel workloads; not full HTTP latency",
+  "sample_count": 1000,
+  "seed": 42,
+  "models": {
+    "T1": {
+      "intercept": 0.024870942958255482,
+      "coefficients": {
+        "files": 0.0546158579713855,
+        "lines_per_file": -3.535832547332122e-05,
+        "edits_per_file": 0.0,
+        "total_lines": 6.78672670684114e-05,
+        "edit_work": 0.0
+      },
+      "train_n": 267,
+      "test_n": 67,
+      "train": {
+        "r2": 0.6474201318352044,
+        "mae_ms": 0.08303649085518872,
+        "rmse_ms": 0.16997171405342493
+      },
+      "test": {
+        "r2": 0.7739153853034225,
+        "mae_ms": 0.0672607418742779,
+        "rmse_ms": 0.0938658157963978
+      },
+      "residual_p90_ms": 0.17165098985120225
+    },
+    "T2": {
+      "intercept": 0.009737715992662821,
+      "coefficients": {
+        "files": -0.005886889355695757,
+        "lines_per_file": -0.0004629080943426343,
+        "edits_per_file": 0.003021386401678551,
+        "total_lines": 0.0002703319090939525,
+        "edit_work": 0.00047814131519789444
+      },
+      "train_n": 266,
+      "test_n": 67,
+      "train": {
+        "r2": 0.8492123013094581,
+        "mae_ms": 0.07948203602496015,
+        "rmse_ms": 0.3149630484206042
+      },
+      "test": {
+        "r2": 0.8470273781704275,
+        "mae_ms": 0.09514345427315098,
+        "rmse_ms": 0.3766024736388598
+      },
+      "residual_p90_ms": 0.1212552590540581
+    },
+    "T3": {
+      "intercept": -0.13808586373291476,
+      "coefficients": {
+        "files": 0.03092074616328539,
+        "lines_per_file": -0.0007297948527482403,
+        "edits_per_file": 0.016044459850871686,
+        "total_lines": 0.0005602467179301869,
+        "edit_work": 0.0008433473472807655
+      },
+      "train_n": 266,
+      "test_n": 67,
+      "train": {
+        "r2": 0.8622372034416612,
+        "mae_ms": 0.17489844653272293,
+        "rmse_ms": 0.602346034037189
+      },
+      "test": {
+        "r2": 0.49829935096428546,
+        "mae_ms": 0.364643173110575,
+        "rmse_ms": 2.063398434300829
+      },
+      "residual_p90_ms": 0.2275505629773794
+    }
+  }
+}

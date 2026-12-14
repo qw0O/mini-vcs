@@ -27,6 +27,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest test_main.py -v --cov=Rest --cov=storage --cov=diff_engine --cov=merge_engine --cov=metrics --cov-fail-under=80
+      - run: python -m pytest test_twin.py -v
       - run: python -m pytest test_integration.py -v
   build:
     needs: test
@@ -37,5 +38,8 @@ jobs:
       - run: docker compose up -d --build --wait db api
       - run: curl --fail http://127.0.0.1:8000/health
       - run: curl --fail http://127.0.0.1:8000/metrics
+      - run: curl --fail http://127.0.0.1:8000/twin/model
+      - run: >-
+          curl --fail -H "Content-Type: application/json" -d '{"core":"T2","files":6,"lines_per_file":120,"edits_per_file":12}' http://127.0.0.1:8000/predict
       - if: always()
         run: docker compose logs && docker compose down -v

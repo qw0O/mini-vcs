@@ -1,0 +1,11 @@
+Collected 100/1000
+Collected 200/1000
+Collected 300/1000
+Collected 400/1000
+Collected 500/1000
+Collected 600/1000
+Collected 700/1000
+Collected 800/1000
+Collected 900/1000
+Collected 1000/1000
+DATASET READY: 1000 measured workloads
