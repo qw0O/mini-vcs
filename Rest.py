@@ -3,11 +3,12 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from db import Base, Branch, Repo, Session, engine
 from storage import Repository, fail, safe_name
 from diff_engine import DiffEngine
 from merge_engine import BranchManager, MergeService
+from metrics import MERGES, metrics, observe
 
 
 @asynccontextmanager
@@ -16,7 +17,10 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='mini-vcs', version='0.3.0', lifespan=lifespan)
+app = FastAPI(title='mini-vcs', version='0.4.0', lifespan=lifespan)
+
+app.middleware('http')(observe)
+app.add_api_route('/metrics', metrics, methods=['GET'], include_in_schema=False)
 
 
 def session():
@@ -63,7 +67,10 @@ def save(db):
 
 @app.get('/health')
 def health(db: DB):
-    db.execute(text('SELECT 1'))
+    try:
+        db.execute(text('SELECT 1'))
+    except SQLAlchemyError:
+        fail(503, 'Database unavailable')
     return {'status': 'ok'}
 
 
@@ -158,6 +165,7 @@ def checkout(body: Checkout, repo_id: RID, db: DB):
 def merge(body: Name, repo_id: RID, db: DB):
     result = MergeService(Repository(db, repo_id)).merge(body.name)
     save(db)
+    MERGES.labels(result['kind']).inc()
     return result
 
 

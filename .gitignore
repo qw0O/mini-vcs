@@ -7,3 +7,6 @@ __pycache__/
 data/
 *.db
 .coverage
+coverage.xml
+htmlcov/
+evidence/lab4-*.txt

@@ -1,0 +1,9 @@
+17994a1 Extend verification with clean three-way merge and object deduplication
+6ef282b Configure CI lint test build and document reproducible HTTP demo
+de4a911 Containerize API and PostgreSQL with persistent volumes and health checks
+cf599f0 Verify T1 T2 T3 workflows with automated smoke tests
+2629c9f Expose 16 REST routes and Pydantic request validation
+fd5399e T3: implement branches, checkout, three-way merge and abort
+ba657dc T2: implement Myers shortest edit script and unified diff
+00a0ff9 T1: implement content addressed storage and version recording
+b8559cd Create FastAPI skeleton and SQLAlchemy metadata models
